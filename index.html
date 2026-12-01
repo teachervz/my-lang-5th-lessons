@@ -711,6 +711,16 @@ body.side #cPrev{order:3} body.side #cPrev::before{content:'←'}
 body.side #cClap{order:4;font-size:0!important} body.side #cClap::before{content:'👏'}
 body.side #controls #cFull{order:5;font-size:0} body.side #cFull::before{content:"⛶"}
 body.side #controls #cHome{order:6;font-size:0} body.side #cHome::before{content:"🏠"}
+/* الجوال بالعرض: السابق والتالي في الأسفل — السابق يسار والتالي يمين */
+body.phone > #cPrev,body.phone > #cNext{position:fixed;z-index:40;bottom:calc(8px + var(--sab));
+  border:2px solid #f3c6d8;border-radius:99px;font:900 17px var(--f-ui);color:#fff;background:rgba(92,37,71,.94);
+  padding:8px 16px;white-space:nowrap;direction:rtl;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:transform .15s}
+body.phone > #cPrev:active,body.phone > #cNext:active{transform:scale(.93)}
+body.phone > #cPrev{left:calc(8px + var(--sal))}
+body.phone > #cNext{right:calc(8px + var(--sar));background:var(--y500);color:var(--p900)}
+body.side > #cPrev,body.side > #cNext{width:var(--cw,52px);height:var(--cw,52px);padding:0;border-radius:50%;
+  font-size:0;display:flex;align-items:center;justify-content:center}
+body.side > #cPrev::before,body.side > #cNext::before{font-size:24px;font-weight:900}
 /* تنبيه تدوير الجوال */
 #rotate{display:none}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:820px){
@@ -2203,13 +2213,24 @@ function fit() {
   stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
   const phone = matchMedia('(pointer:coarse)').matches && Math.min(VW, VH) < 600;
   const free = (W - 1920 * scale) / 2;                    // المساحة الفارغة على كل جانب
-  const side = phone && free >= 46, ctr = $('#controls');
+  const side = phone && free >= 46, ctr = $('#controls'), bP = $('#cPrev'), bN = $('#cNext');
   document.body.classList.toggle('phone', phone);
   document.body.classList.toggle('side', side);
+  // الجوال: السابق والتالي يخرجان من الشريط إلى أسفل الشاشة (يسار / يمين)
+  if (phone) {
+    if (bP.parentNode !== document.body) document.body.append(bP, bN);
+  } else if (bP.parentNode !== ctr) {
+    ctr.insertBefore(bP, $('#cNum')); ctr.insertBefore(bN, $('#cClap'));
+  }
+  bP.style.left = bN.style.right = ''; bP.style.removeProperty('--cw'); bN.style.removeProperty('--cw');
   if (side) {
     if (ctr.parentNode !== document.body) document.body.appendChild(ctr);
+    const cw = Math.min(52, Math.floor(free - 18), Math.floor((VH - t - b - 90) / 6));
     ctr.style.left = (l + free / 2) + 'px';
-    ctr.style.setProperty('--cw', Math.min(52, Math.floor(free - 18), Math.floor((VH - t - b - 90) / 6)) + 'px');
+    ctr.style.setProperty('--cw', cw + 'px');
+    bP.style.setProperty('--cw', cw + 'px'); bN.style.setProperty('--cw', cw + 'px');
+    bP.style.left = (l + (free - cw) / 2) + 'px';
+    bN.style.right = (r + (free - cw) / 2) + 'px';
     $('#cNum').dataset.n = $('#cNum').textContent;
   } else {
     if (ctr.parentNode !== stage) stage.appendChild(ctr);
